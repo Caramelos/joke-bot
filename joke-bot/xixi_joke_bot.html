@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xixi's Joke Bot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Press Start 2P', monospace;
+            background-image: url('./background.jpg');
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            background-position: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 1;
+        }
+
+        .cat-container {
+            position: fixed;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            animation: catWiggle 4s ease-in-out infinite;
+        }
+
+        @keyframes catWiggle {
+            0%, 100% { 
+                transform: translateX(-50%) rotate(0deg); 
+            }
+            25% { 
+                transform: translateX(-50%) rotate(-2deg); 
+            }
+            75% { 
+                transform: translateX(-50%) rotate(2deg); 
+            }
+        }
+
+        .cat-image {
+            width: 380px;
+            height: auto;
+            filter: drop-shadow(0 0 20px rgba(193, 193, 237, 0.6));
+            transition: all 0.3s ease;
+            image-rendering: pixelated;
+        }
+
+        .cat-container:hover {
+            animation-play-state: paused;
+            transform: translateX(-50%) scale(1.1);
+        }
+
+        .cat-container:hover .cat-image {
+            filter: drop-shadow(0 0 30px rgba(193, 193, 237, 1)) drop-shadow(0 0 60px rgba(179, 179, 227, 0.8));
+        }
+
+        .cat-tooltip {
+            position: absolute;
+            top: -70px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(45deg, #FFD6E0, #FFCOF);
+            color: #2d1b42;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 12px;
+            line-height: 1.4;
+            border: 2px solid #C1C1ED;
+            opacity: 0;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(193, 193, 237, 0.4);
+        }
+
+        .cat-container:hover .cat-tooltip {
+            opacity: 1;
+            transform: translateX(-50%) translateY(-15px);
+        }
+
+        .joke-counter {
+            position: fixed;
+            top: 60px;
+            right: 15%;
+            background: linear-gradient(45deg, #FFD6E0, #FFCOF);
+            color: #2d1b42;
+            padding: 14px 20px;
+            border-radius: 12px;
+            border: 3px solid #C1C1ED;
+            font-size: 12px;
+            line-height: 1.5;
+            z-index: 15;
+            box-shadow: 0 4px 16px rgba(193, 193, 237, 0.5);
+        }
+
+        .chat-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 20;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chat-box {
+            background: linear-gradient(135deg, #FFD6E0, #FFCOF);
+            border: 4px solid #C1C1ED;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 550px;
+            height: 70vh;
+            max-height: 600px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 32px rgba(193, 193, 237, 0.6);
+            position: relative;
+        }
+
+        .chat-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 16px;
+            z-index: -1;
+        }
+
+        .chat-header {
+            background: linear-gradient(45deg, #C1C1ED, #B3B3E3);
+            color: white;
+            padding: 16px;
+            text-align: center;
+            font-size: 14px;
+            line-height: 1.4;
+            border-radius: 16px 16px 0 0;
+            position: relative;
+            box-shadow: 0 3px 6px rgba(193, 193, 237, 0.3);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 14px;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            font-family: 'Press Start 2P', monospace;
+            transition: transform 0.2s ease;
+        }
+
+        .close-btn:hover {
+            transform: scale(1.2);
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            margin: 4px;
+            border-radius: 16px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 14px 18px;
+            border-radius: 12px;
+            font-size: 12px;
+            line-height: 1.5;
+            word-wrap: break-word;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .bot-message {
+            background: linear-gradient(45deg, #FFAO86, #FFD6E0);
+            color: #2d1b42;
+            align-self: flex-start;
+            border: 2px solid #C1C1ED;
+            box-shadow: 0 3px 12px rgba(193, 193, 237, 0.4);
+        }
+
+        .user-message {
+            background: linear-gradient(45deg, #C1C1ED, #B3B3E3);
+            color: #2d1b42;
+            align-self: flex-end;
+            border: 2px solid #B3B3E3;
+            box-shadow: 0 3px 12px rgba(179, 179, 227, 0.4);
+        }
+
+        .chat-input-area {
+            padding: 18px;
+            border-top: 2px solid #C1C1ED;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 0 0 16px 16px;
+            margin: 0 4px 4px 4px;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 12px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 14px 18px;
+            border: 2px solid #C1C1ED;
+            border-radius: 10px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            background: white;
+            color: #2d1b42;
+            outline: none;
+        }
+
+        .chat-input:focus {
+            border-color: #B3B3E3;
+            box-shadow: 0 0 8px rgba(193, 193, 237, 0.6);
+        }
+
+        .send-btn {
+            padding: 14px 20px;
+            background: linear-gradient(45deg, #C1C1ED, #B3B3E3);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(179, 179, 227, 0.5);
+        }
+
+        .heart-animation {
+            position: fixed;
+            font-size: 28px;
+            color: #C1C1ED;
+            pointer-events: none;
+            z-index: 30;
+            animation: heartFloat 2s ease-out forwards;
+            font-weight: bold;
+        }
+
+        @keyframes heartFloat {
+            0% {
+                opacity: 1;
+                transform: scale(0.5) translateY(0);
+            }
+            50% {
+                transform: scale(1.2) translateY(-40px);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(1) translateY(-80px);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .cat-container {
+                bottom: 30px;
+            }
+            
+            .cat-image {
+                width: 280px;
+            }
+            
+            .chat-box {
+                width: 95%;
+                height: 75vh;
+            }
+            
+            .joke-counter {
+                top: 50px;
+                right: 10%;
+                font-size: 10px;
+                padding: 10px 14px;
+            }
+
+            .chat-header {
+                font-size: 12px;
+                padding: 14px;
+            }
+
+            .message {
+                font-size: 10px;
+                padding: 12px 16px;
+            }
+
+            .chat-input {
+                font-size: 10px;
+                padding: 12px 16px;
+            }
+
+            .send-btn {
+                font-size: 10px;
+                padding: 12px 16px;
+            }
+
+            .cat-tooltip {
+                font-size: 10px;
+                padding: 6px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="joke-counter">
+        <span id="jokeCount">Jokes Told: 0 💗</span>
+    </div>
+
+    <div class="cat-container" id="catContainer">
+        <img src="./xixi.png" alt="xixi the joke cat" class="cat-image">
+        <div class="cat-tooltip">Click me to chat! 😺</div>
+    </div>
+
+    <div class="chat-overlay" id="chatOverlay">
+        <div class="chat-box">
+            <div class="chat-header">
+                <span>xixi's bot 🐱</span>
+                <button class="close-btn" id="closeBtn">×</button>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+                <div class="message bot-message">
+                    Hi! I'm xixi's bot! 🐱 The cat is designed for telling xixi jokes, and accompany xixi. Give me a topic and I'll tell you a funny joke! 😸
+                </div>
+            </div>
+            <div class="chat-input-area">
+                <div class="input-container">
+                    <input type="text" class="chat-input" id="chatInput" placeholder="Type a topic for a joke...">
+                    <button class="send-btn" id="sendBtn">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class XixiJokeBot {
+            constructor() {
+                this.jokeCount = parseInt(localStorage.getItem('xixiJokeCount')) || 0;
+                this.jokes = {
+                    cat: [
+                        "Why don't cats play poker in the jungle? Too many cheetahs! 🐱",
+                        "What do you call a cat that works for the Red Cross? A first-aid kit! 😹",
+                        "Why was the cat sitting on a photocopier? Because it wanted to make some paw prints! 🐾"
+                    ],
+                    food: [
+                        "Why did the tomato turn red? Because it saw the salad dressing! 🍅",
+                        "What do you call a fake noodle? An impasta! 🍝",
+                        "Why don't eggs tell jokes? They'd crack each other up! 🥚"
+                    ],
+                    tech: [
+                        "Why do programmers prefer dark mode? Because light attracts bugs! 💻",
+                        "How many programmers does it take to change a light bulb? None, that's a hardware problem! 🔧",
+                        "Why do Java developers wear glasses? Because they can't C#! 👓"
+                    ],
+                    xixi: [
+                        "What's xixi's favorite type of music? Purr-cussion! 🥁",
+                        "Why is xixi so good at hide and seek? Because she's always feline sneaky! 😸",
+                        "What does xixi say when she's confused? 'I'm paws-itively puzzled!' 🤔"
+                    ],
+                    love: [
+                        "Why did xixi fall in love with the computer? It had a great byte! 💖",
+                        "What's xixi's favorite love song? 'You've Got to Be Kitten Me!' 💕",
+                        "How does xixi show affection? With purr-fect cuddles! 🤗"
+                    ],
+                    work: [
+                        "Why doesn't xixi like working overtime? She prefers cat naps! 😴",
+                        "What's xixi's dream job? Professional treat tester! 🍪",
+                        "Why is xixi the best employee? She always lands on her feet! 🐾"
+                    ],
+                    random: [
+                        "What do you call a cat that can do magic? A purr-former! ✨",
+                        "Why don't cats make good comedians? Their jokes are too whisker-y! 😹",
+                        "What's a cat's favorite TV show? The evening mews! 📺",
+                        "Why did xixi bring a ladder to work? She heard the job had great perks! 🪜",
+                        "What's xixi's favorite dance? The cat-cha! 💃"
+                    ]
+                };
+                
+                this.initializeElements();
+                this.attachEventListeners();
+                this.updateJokeCounter();
+            }
+
+            initializeElements() {
+                this.catContainer = document.getElementById('catContainer');
+                this.chatOverlay = document.getElementById('chatOverlay');
+                this.closeBtn = document.getElementById('closeBtn');
+                this.chatMessages = document.getElementById('chatMessages');
+                this.chatInput = document.getElementById('chatInput');
+                this.sendBtn = document.getElementById('sendBtn');
+                this.jokeCountDisplay = document.getElementById('jokeCount');
+            }
+
+            attachEventListeners() {
+                this.catContainer.addEventListener('click', () => this.openChat());
+                this.closeBtn.addEventListener('click', () => this.closeChat());
+                this.chatOverlay.addEventListener('click', (e) => {
+                    if (e.target === this.chatOverlay) this.closeChat();
+                });
+                
+                this.sendBtn.addEventListener('click', () => this.sendMessage());
+                this.chatInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.sendMessage();
+                });
+            }
+
+            openChat() {
+                this.chatOverlay.style.display = 'flex';
+                this.chatInput.focus();
+            }
+
+            closeChat() {
+                this.chatOverlay.style.display = 'none';
+            }
+
+            sendMessage() {
+                const message = this.chatInput.value.trim();
+                if (!message) {
+                    this.addBotMessage("Give me a topic for a joke! 😺");
+                    return;
+                }
+
+                this.addUserMessage(message);
+                this.chatInput.value = '';
+                
+                setTimeout(() => {
+                    const jokeData = this.generateJoke(message);
+                    
+                    if (jokeData.setup) {
+                        // First show the setup
+                        this.addBotMessage(jokeData.setup);
+                        
+                        // Then show the punchline after a delay
+                        setTimeout(() => {
+                            this.addBotMessage(jokeData.punchline);
+                            this.incrementJokeCounter();
+                            this.showHeartAnimation();
+                        }, 2000);
+                    } else {
+                        // Single joke delivery
+                        this.addBotMessage(jokeData.punchline);
+                        this.incrementJokeCounter();
+                        this.showHeartAnimation();
+                    }
+                }, 500);
+            }
+
+            addUserMessage(message) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'message user-message';
+                messageDiv.textContent = message;
+                this.chatMessages.appendChild(messageDiv);
+                this.scrollToBottom();
+            }
+
+            addBotMessage(message) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'message bot-message';
+                messageDiv.textContent = `xixi's bot: ${message}`;
+                this.chatMessages.appendChild(messageDiv);
+                this.scrollToBottom();
+            }
+
+            scrollToBottom() {
+                this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
+            }
+
+            generateJoke(topic) {
+                const lowerTopic = topic.toLowerCase();
+                let selectedJokes = this.jokes.random;
+
+                for (const [category, jokes] of Object.entries(this.jokes)) {
+                    if (category !== 'random' && lowerTopic.includes(category)) {
+                        selectedJokes = jokes;
+                        break;
+                    }
+                }
+
+                if (lowerTopic.includes('joke') || lowerTopic.includes('funny')) {
+                    selectedJokes = this.jokes.random;
+                }
+
+                const randomJoke = selectedJokes[Math.floor(Math.random() * selectedJokes.length)];
+                
+                // Split joke into setup and punchline if it has a question mark or setup pattern
+                if (randomJoke.includes('?')) {
+                    const parts = randomJoke.split('?');
+                    return {
+                        setup: parts[0] + '?',
+                        punchline: parts[1].trim()
+                    };
+                } else if (randomJoke.includes('Why')) {
+                    const parts = randomJoke.split(/[.!]/);
+                    if (parts.length > 1) {
+                        return {
+                            setup: parts[0] + '.',
+                            punchline: parts.slice(1).join('.').trim()
+                        };
+                    }
+                }
+                
+                // If no clear split pattern, return as single punchline
+                return {
+                    setup: null,
+                    punchline: randomJoke
+                };
+            }
+
+            incrementJokeCounter() {
+                this.jokeCount++;
+                localStorage.setItem('xixiJokeCount', this.jokeCount.toString());
+                this.updateJokeCounter();
+            }
+
+            updateJokeCounter() {
+                this.jokeCountDisplay.textContent = `Jokes Told: ${this.jokeCount} 💗`;
+            }
+
+            showHeartAnimation() {
+                const heart = document.createElement('div');
+                heart.className = 'heart-animation';
+                heart.textContent = '💗 +1';
+                
+                const rect = this.catContainer.getBoundingClientRect();
+                heart.style.left = `${rect.left + rect.width / 2}px`;
+                heart.style.top = `${rect.top}px`;
+                
+                document.body.appendChild(heart);
+                
+                setTimeout(() => {
+                    heart.remove();
+                }, 2000);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            new XixiJokeBot();
+        });
+    </script>
+</body>
+</html>
